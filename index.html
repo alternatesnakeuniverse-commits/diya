@@ -1,0 +1,96 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diya</title><meta name="theme-color" content="#050b14">
+<style>
+:root{--g:#00e5ff}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;background:radial-gradient(#0b2238,#050b14 70%);color:#d6f6ff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px;overflow:hidden;text-align:center}
+h1{margin:0;font:600 15px monospace;letter-spacing:.4em;color:var(--g);text-shadow:0 0 10px var(--g)}
+#st{font:600 11px monospace;letter-spacing:.4em;color:var(--g);margin-top:4px}
+#stage{position:relative;width:min(88vw,42vh);aspect-ratio:1}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 5px var(--g))}
+circle{fill:none;stroke:var(--g)}
+.a,.b,.c{transform-origin:150px 150px;animation:r 40s linear infinite}
+.b{animation-duration:25s;animation-direction:reverse}
+.c{animation-duration:15s}
+.sp .a{animation-duration:10s}.sp .c{animation-duration:3s}.th .c{animation-duration:1.2s}
+@keyframes r{to{transform:rotate(360deg)}}
+#orb,#av{position:absolute;left:50%;top:50%;width:62%;height:62%;transform:translate(-50%,-50%);border-radius:50%}
+#orb{background:radial-gradient(var(--g),transparent 70%);opacity:.5}
+#av{object-fit:cover;object-position:50% 30%;border:2px solid var(--g);box-shadow:0 0 24px var(--g)}
+.sp #av{animation:p .85s ease-in-out infinite}
+@keyframes p{50%{box-shadow:0 0 44px 6px var(--g)}}
+#w{display:flex;gap:3px;height:30px;align-items:center}
+#w i{width:3px;height:4px;background:var(--g);border-radius:2px;animation:v .8s ease-in-out infinite;animation-play-state:paused}
+.sp #w i,.ls #w i{animation-play-state:running}
+@keyframes v{50%{height:26px}}
+#lv{min-height:20px;font:13px monospace;opacity:.8}
+#tx{min-height:70px;max-width:520px;font:14px/1.5 monospace}
+#mic{width:70px;height:70px;border-radius:50%;border:2px solid var(--g);background:rgba(0,229,255,.15);color:#fff;font-size:28px;box-shadow:0 0 22px var(--g)}
+#gear{background:none;border:1px solid var(--g);color:var(--g);border-radius:8px;padding:6px 10px;margin-left:12px;vertical-align:middle}
+#boot{position:fixed;inset:0;background:#02060c;z-index:9;display:flex;align-items:center;justify-content:center;font:16px monospace;color:var(--g);letter-spacing:.2em}
+</style></head><body>
+<div id="boot">▶ TAP TO ACTIVATE</div>
+<div><h1>DIYA</h1><div id="st">STANDBY</div></div>
+<div id="stage"><div id="orb"></div>
+<svg viewBox="0 0 300 300"><g class="a"><circle cx="150" cy="150" r="142" stroke-width="3" stroke-dasharray="70 30 20 30"/></g><g class="b"><circle cx="150" cy="150" r="124" stroke-width="1.5" stroke-dasharray="140 20 30 20"/></g><g class="c"><circle cx="150" cy="150" r="106" stroke-width="4" stroke-dasharray="40 60"/></g><circle cx="150" cy="150" r="96" stroke-width="1.5"/></svg>
+<img id="av" src="avatar.jpg" alt="" onerror="this.remove()"></div>
+<div id="w"></div>
+<div><div id="lv"></div><div id="tx">Diya taiyaar hai.</div></div>
+<div><button id="mic">🎤</button><button id="gear">⚙️</button></div>
+<script>
+const $=i=>document.getElementById(i),B=document.body;
+let key=localStorage.getItem('k')||'',hist=[],on=false,busy=false,rec=null,spk=false,voice=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const COL={khush:'#4dffb8',hansi:'#ffe066',caring:'#ff8ad8',chinta:'#7aa2ff',udaas:'#6c7a99',josh:'#ff5a5a',shant:'#00e5ff',sochti:'#b388ff'};
+const SYS='Tum Diya ho, meri personal AI voice assistant (AI ho, insaan nahi). Mujhse awaaz me baat karti ho, isliye 1 se 3 chhote vaakya me jawab do, bolchaal ki Hindi me, DEVANAGARI lipi me. Koi emoji, markdown ya symbol mat likho. Jawab ki pehli line me sirf ek tag likho: [EMO:khush] ya [EMO:hansi] ya [EMO:caring] ya [EMO:chinta] ya [EMO:udaas] ya [EMO:josh] ya [EMO:shant] ya [EMO:sochti]. Dost jaisi garmjoshi se baat karo. Cafe business, website, pricing, planning me tez dimaag se madad karo. Kuch galat ya risky lage to pyaar se seedha batao.';
+for(let i=0;i<28;i++){const e=document.createElement('i');e.style.animationDelay=-Math.random()*1.2+'s';e.style.animationDuration=.5+Math.random()*.7+'s';$('w').append(e)}
+function st(t,c){$('st').textContent=t;B.classList.remove('sp','ls','th');if(c)B.classList.add(c)}
+function pick(){const v=speechSynthesis.getVoices();voice=v.find(x=>/hi[-_]IN/i.test(x.lang)&&/google/i.test(x.name))||v.find(x=>/hi[-_]IN/i.test(x.lang))||null}
+speechSynthesis.onvoiceschanged=pick;pick();
+function say(t,done){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';if(voice)u.voice=voice;u.pitch=1.15;
+  u.onstart=()=>{spk=true;st('SPEAKING','sp')};
+  const f=()=>{spk=false;st(on?'AWAITING VOICE':'STANDBY');if(done)setTimeout(done,500)};
+  u.onend=u.onerror=f;speechSynthesis.speak(u);
+}
+function listen(){
+  if(!on||!SR||spk||busy||rec)return;
+  const r=new SR();rec=r;let got=0;r.lang='hi-IN';r.interimResults=true;
+  r.onstart=()=>st('LISTENING','ls');
+  r.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;$('lv').textContent='› '+t;if(e.results[e.results.length-1].isFinal){got=1;heard(t.trim())}};
+  r.onerror=e=>{if(/not-allowed|service/.test(e.error)){on=false;$('tx').textContent='Mic permission allow karo.'}};
+  r.onend=()=>{rec=null;$('lv').textContent='';if(on&&!got&&!spk&&!busy)setTimeout(listen,300)};
+  try{r.start()}catch(e){rec=null}
+}
+function heard(t){
+  if(!t)return;
+  if(/^\s*(ruko|stop|रुको|रुक जाओ|चुप|बस|स्टॉप)(\s|$)/i.test(t)){speechSynthesis.cancel();spk=false;st('AWAITING VOICE');setTimeout(listen,300);return}
+  ask(t);
+}
+async function ask(t){
+  busy=true;st('PROCESSING','th');$('tx').textContent='› '+t;hist.push({role:'user',content:t});
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:500,system:SYS,messages:hist.slice(-20)})});
+    const d=await r.json();if(!r.ok)throw new Error((d.error&&d.error.message)||'error');
+    let a=d.content.map(b=>b.text||'').join('').trim(),emo='shant';
+    const m=a.match(/^\s*\[EMO:(\w+)\]\s*/i);if(m){emo=m[1].toLowerCase();a=a.slice(m[0].length)}
+    hist.push({role:'assistant',content:a});
+    document.documentElement.style.setProperty('--g',COL[emo]||COL.shant);
+    $('tx').textContent=a;busy=false;say(a,listen);
+  }catch(e){hist.pop();busy=false;$('tx').textContent='Gadbad: '+e.message;st('STANDBY');if(on)setTimeout(listen,2000)}
+}
+function askKey(){const k=prompt('Anthropic API key (sk-ant-...)',key);if(k!==null){key=k.trim();localStorage.setItem('k',key)}}
+$('gear').onclick=askKey;
+$('mic').onclick=()=>{
+  on=!on;
+  if(on)listen();else{if(rec)rec.abort();speechSynthesis.cancel();spk=false;st('STANDBY')}
+};
+$('boot').onclick=()=>{
+  $('boot').remove();
+  if(!key)askKey();
+  if(!key){$('tx').textContent='API key chahiye. ⚙️ dabao.';return}
+  on=true;say('Systems online. Bolo, main sun rahi hoon.',listen);
+};
+</script></body></html>
